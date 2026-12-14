@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Offline Quiz App</title>
+    <style>
+        /* --- Reset & Offline System Fonts --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --card-bg: #1e293b;
+            --accent-green: #84cc16;
+            --coin-yellow: #fbbf24;
+            --accent-cyan: #0ea5e9;
+            --text-main: #f8fafc;
+            --text-muted: #cbd5e1;
+            --border-color: rgba(255, 255, 255, 0.2);
+            --danger-red: rgba(239, 68, 68, 0.4);
+            
+            /* --- Glow Variables --- */
+            --glow-main: rgba(248, 250, 252, 0.6);
+            --glow-green: rgba(132, 204, 22, 0.8);
+            --glow-yellow: rgba(251, 191, 36, 0.8);
+        }
+
+        body {
+            background: radial-gradient(circle at 50% 25%, #081120 0%, #040810 45%, #010204 100%);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            text-shadow: 0 0 5px var(--glow-main);
+            position: relative; 
+        }
+
+        /* --- Dark Starry Background --- */
+        .neon-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none; 
+            background-image: 
+                radial-gradient(1.5px 1.5px at 25% 15%, #00ffff, transparent),
+                radial-gradient(1px 1px at 50% 25%, #ffffff, transparent),
+                radial-gradient(2px 2px at 75% 10%, #00ffff, transparent),
+                radial-gradient(1.5px 1.5px at 15% 45%, #ffffff, transparent),
+                radial-gradient(1px 1px at 85% 35%, #00ffff, transparent),
+                radial-gradient(2px 2px at 30% 60%, #ffffff, transparent),
+                radial-gradient(1.5px 1.5px at 10% 80%, #00ffff, transparent),
+                radial-gradient(1px 1px at 65% 70%, #00ffff, transparent),
+                radial-gradient(2px 2px at 90% 85%, #ffffff, transparent);
+            opacity: 0.8;
+        }
+
+        /* --- Main Content Section --- */
+        .app-container {
+            width: 100%;
+            max-width: 450px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            padding: 20px;
+            z-index: 1; 
+            transition: background-color 0.3s;
+        }
+
+        /* --- Header Section --- */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+            margin-top: 10px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .level-indicator {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--accent-cyan);
+            text-shadow: 0 0 10px rgba(14, 165, 233, 0.8);
+        }
+
+        .q-badge {
+            background-color: var(--accent-green);
+            color: #000;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 800;
+            font-size: 1.1rem;
+            box-shadow: 0 0 15px var(--glow-green), 0 0 30px var(--glow-green);
+            text-shadow: none;
+        }
+
+        .chances-text {
+            font-size: 1.1rem;
+            font-weight: 700;
+            text-shadow: 0 0 8px var(--glow-main);
+        }
+
+        .coin-box {
+            background: transparent;
+            border: 2px solid var(--text-main);
+            padding: 6px 12px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            box-shadow: 0 0 10px var(--glow-main), inset 0 0 5px var(--glow-main);
+            text-shadow: 0 0 8px var(--glow-yellow);
+        }
+
+        /* --- Main Content Area --- */
+        .question-area {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .question-text {
+            font-size: 1.6rem;
+            font-weight: 500;
+            margin-bottom: 40px;
+            line-height: 1.4;
+            text-shadow: 0 0 12px var(--glow-main);
+        }
+
+        .options-container {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 16px; 
+        }
+
+        .option-btn {
+            width: 100%;
+            background: transparent;
+            border: 2px solid var(--text-main);
+            color: var(--text-main);
+            padding: 16px;
+            border-radius: 50px; 
+            font-size: 1.3rem;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.05s ease-in-out, background-color 0.1s, box-shadow 0.1s, border-color 0.1s;
+            box-shadow: 0 0 8px var(--glow-main), inset 0 0 5px var(--glow-main);
+            text-shadow: 0 0 8px var(--glow-main);
+        }
+
+        .option-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: scale(1);
+            background: transparent;
+            box-shadow: none;
+            border-color: var(--text-muted);
+            color: var(--text-muted);
+            text-shadow: none;
+        }
+
+        .option-btn:not(:disabled):active, .option-btn.pressed:not(:disabled) {
+            transform: scale(0.94); 
+            background: rgba(14, 165, 233, 0.25); 
+            border-color: var(--accent-cyan); 
+            box-shadow: 0 0 25px var(--accent-cyan), inset 0 0 15px var(--accent-cyan); 
+            text-shadow: 0 0 12px #fff; 
+        }
+
+        /* --- Bottom Actions --- */
+        .bottom-actions {
+            display: grid;
+            grid-template-columns: 0.5fr 1fr; 
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .action-btn {
+            border: 2px solid var(--text-main);
+            background: transparent;
+            color: var(--text-main);
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 0 8px var(--glow-main), inset 0 0 5px var(--glow-main);
+            text-shadow: 0 0 5px var(--glow-main);
+            transition: box-shadow 0.2s;
+        }
+
+        .action-btn:active, .action-btn.pressed {
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 15px var(--glow-main), inset 0 0 10px var(--glow-main);
+        }
+
+        .btn-small {
+            padding: 10px 8px;
+            font-size: 0.85rem;
+        }
+
+        .banner-ad {
+            height: 30px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-top: auto;
+            text-shadow: none;
+        }
+
+        /* --- Spin Wheel Styles --- */
+        .wheel-container {
+            position: relative;
+            margin: 10px auto 20px;
+            width: 220px;
+            height: 220px;
+        }
+
+        .wheel {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: conic-gradient(
+                #ef4444 0deg 40deg,
+                #3b82f6 40deg 80deg,
+                #ef4444 80deg 120deg,
+                #3b82f6 120deg 160deg,
+                #ef4444 160deg 200deg,
+                #3b82f6 200deg 240deg,
+                #ef4444 240deg 280deg,
+                #3b82f6 280deg 320deg,
+                #fbbf24 320deg 360deg
+            );
+            border: 4px solid var(--text-main);
+            box-shadow: 0 0 15px var(--glow-main);
+            transition: transform 3s cubic-bezier(0.2, 0.8, 0.2, 1);
+            transform: rotate(0deg);
+        }
+
+        .wheel-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform-origin: 0 50%;
+            transform: rotate(calc(var(--i) * 40deg - 70deg)) translateX(22px);
+            color: white;
+            font-size: 11px;
+            font-weight: 800;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.9);
+            white-space: nowrap;
+            margin-top: -6px; 
+            z-index: 5;
+        }
+
+        .wheel-text.jackpot {
+            color: #000;
+            text-shadow: 1px 1px 2px rgba(255,255,255,0.8);
+            font-size: 12px;
+        }
+
+        .wheel-pointer {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-top: 25px solid #ffffff;
+            z-index: 10;
+            filter: drop-shadow(0 0 5px rgba(255,255,255,0.8));
+        }
+
+        .wheel-legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            font-size: 0.95rem;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .color-box {
+            width: 14px; 
+            height: 14px; 
+            border-radius: 3px;
+            border: 1px solid #fff;
+        }
+
+        /* --- Modals --- */
+        .modal-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0a0e17; 
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        .modal-content {
+            background: #0a0e17;
+            width: 100%;
+            border-radius: 12px;
+            border: 1px solid var(--text-main);
+            padding: 24px;
+            position: relative;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: none;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 32px;
+            height: 32px;
+            border: 2px solid var(--text-main);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.2rem;
+            box-shadow: none;
+            text-shadow: none;
+            z-index: 10;
+        }
+
+        #spinModal .close-btn {
+            display: none;
+        }
+
+        #spinModal .modal-title {
+            padding-right: 0;
+        }
+
+        .modal-title, .game-over-title {
+            font-size: 1.2rem;
+            margin-bottom: 8px;
+            padding-right: 30px;
+            line-height: 1.3;
+            text-shadow: none;
+        }
+
+        .game-over-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .modal-subtitle {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 24px;
+            text-shadow: none;
+        }
+
+        .shop-coin-display {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 24px;
+            text-shadow: none;
+        }
+
+        .shop-item {
+            border: 2px solid var(--text-main);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.1rem;
+            cursor: pointer;
+            font-weight: 500;
+            box-shadow: none;
+            text-shadow: none;
+            transition: background-color 0.2s, box-shadow 0.2s, opacity 0.2s;
+        }
+
+        .shop-item:active:not(:disabled) {
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: none;
+        }
+
+        .shop-item:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* --- Floating Toast Animation --- */
+        .toast {
+            position: fixed;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--text-main);
+            color: #03050a;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-weight: bold;
+            font-size: 1rem;
+            opacity: 0; 
+            pointer-events: none; 
+            z-index: 200;
+            box-shadow: 0 0 20px var(--glow-main);
+            white-space: nowrap;
+            text-shadow: none;
+        }
+
+        .toast.show {
+            animation: floatUp 1.5s forwards ease-out;
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, 40px) scale(0.8);
+            }
+            15% {
+                opacity: 1;
+                transform: translate(-50%, 0) scale(1);
+            }
+            80% {
+                opacity: 1;
+                transform: translate(-50%, -50px) scale(1); 
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -70px) scale(0.9); 
+            }
+        }
+
+        .incorrect-flash {
+            background-color: var(--danger-red) !important;
+            box-shadow: inset 0 0 50px rgba(239, 68, 68, 0.8);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="neon-bg"></div>
+
+    <div class="app-container" id="mainGame">
+        <div class="header">
+            <div class="header-left">
+                <div class="level-indicator">LVL <span id="levelDisplay">1</span></div>
+                <div class="q-badge" id="qNumberDisplay">1</div>
+                <div class="chances-text">Chances: <span id="chancesDisplay">10</span></div>
+            </div>
+            <div class="coin-box">
+                <span style="font-size: 1.2rem; text-shadow: none;">💰</span>
+                <span id="coinsDisplay">0</span>
+            </div>
+        </div>
+
+        <div class="question-area" id="questionArea">
+            <div class="question-text" id="questionText">Question statement</div>
+            <div class="options-container" id="optionsContainer"></div>
+        </div>
+
+        <div class="bottom-actions">
+            <button class="action-btn btn-small" id="btnShop" onclick="openModal('shopModal')">Coin Shop</button>
+            <button class="action-btn" id="btnBuyChance" onclick="buyChance()">+1 Chance (💰 100)</button>
+            <button class="action-btn" id="btnSpinWheelMain" onclick="openModal('spinModal')" style="grid-column: span 2;">Spin and Earn 💵Cash Rewards!</button>
+        </div>
+
+        <div class="modal-overlay" id="shopModal">
+            <div class="modal-content">
+                <div class="close-btn" onclick="closeModal('shopModal')">X</div>
+                <div class="modal-title">Coin Shop</div>
+                <div class="modal-subtitle">Get more coins for extra chances!</div>
+                <div class="shop-coin-display">
+                    <span style="font-size: 2.5rem; text-shadow: none;">💰</span>
+                    <span id="shopCoinsDisplay">0</span>
+                </div>
+                <button class="shop-item" id="btnWatchAd" onclick="triggerAdmobReward()" style="width: 100%; background: transparent; color: inherit;">Watch Ad (+100 💰)</button>
+                <div class="shop-item" onclick="triggerPurchase('coins_5000', 5000)">$0.99 (+5000💰)</div>
+                <div class="shop-item" onclick="triggerPurchase('coins_12000', 12000)">$1.99 (+12000💰)</div>
+                <div class="shop-item" onclick="triggerPurchase('coins_25000', 25000)">$3.99 (+25000💰)</div>
+                <div class="shop-item" onclick="triggerPurchase('coins_35000', 35000)">$5.99 (+35000💰)</div>
+                <div class="shop-item" onclick="triggerPurchase('coins_70000', 70000)">$9.99 (+70000💰)</div>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="spinModal">
+            <div class="modal-content" style="text-align: center;">
+                <div class="close-btn" onclick="closeModal('spinModal')" style="display: none;">X</div>
+                <div class="modal-title">Earn 💵Cash Rewards!</div>
+                <div class="modal-subtitle" id="spinSubtitle">Spin to Earn!</div>
+                <div class="wheel-container">
+                    <div class="wheel-pointer"></div>
+                    <div class="wheel" id="spinWheelInner">
+                        <div class="wheel-text" style="--i:0;" id="slice0"></div>
+                        <div class="wheel-text" style="--i:1;" id="slice1"></div>
+                        <div class="wheel-text" style="--i:2;" id="slice2"></div>
+                        <div class="wheel-text" style="--i:3;" id="slice3"></div>
+                        <div class="wheel-text" style="--i:4;" id="slice4"></div>
+                        <div class="wheel-text" style="--i:5;" id="slice5"></div>
+                        <div class="wheel-text" style="--i:6;" id="slice6"></div>
+                        <div class="wheel-text" style="--i:7;" id="slice7"></div>
+                        <div class="wheel-text jackpot" style="--i:8;">$100 (Cash!)</div>
+                    </div>
+                </div>
+                <div class="wheel-legend">
+                    <div class="legend-item"><div class="color-box" style="background: linear-gradient(90deg, #ef4444 50%, #3b82f6 50%);"></div> Try Again</div>
+                    <div class="legend-item"><div class="color-box" style="background:#fbbf24;"></div>$100 (Cash)</div>
+                </div>
+                <div class="options-container" style="margin-top: 24px;">
+                    <button class="option-btn" id="btnSpinAction" onclick="spinWheel()">Spin</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="levelCompleteModal">
+            <div class="modal-content" style="text-align: center; background: #0a0e17; border: 1px solid #1f2937;">
+                <div style="font-size: 40px; margin-bottom: 20px;">Level <span id="milestoneLevelDisplay"></span> Completed!</div>
+                <div class="options-container">
+                    <button class="option-btn btn-no-thanks" onclick="bypassToNextLevel()">NEXT LEVEL</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="jackpotModal">
+            <div class="modal-content" style="text-align: center;">
+                <div class="game-over-title" style="font-size: 2.2rem; margin-top: 10px;">Congratulations 🎉</div>
+                <p>You earned $100 Cash Reward!</p>
+                <a href="https://forms.gle/rq2xoCXdjmnHoqwK6" style="color: var(--accent-cyan); text-decoration: underline; font-weight: bold; display: block; margin: 15px 0;">Receive your Prize!</a>
+                <div class="modal-subtitle" style="font-size: 1.3rem; color: var(--text-main); margin-bottom: 40px;">You earned from the Lucky Spin!</div>
+                <div class="options-container">
+                    <button class="option-btn" onclick="closeModal('jackpotModal')">Awesome!</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="gameOverModal">
+            <div class="modal-content" style="text-align: center;">
+                <div class="game-over-title">Game Over</div>
+                <div class="modal-subtitle">You ran out of chances!</div>
+                <div class="options-container">
+                    <button class="option-btn" onclick="playAgainWithAd()">Play Again</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-overlay" id="quizCompleteModal">
+            <div class="modal-content" style="text-align: center;">
+                <div class="game-over-title" style="font-size: 2.2rem; margin-top: 10px;">Quiz Completed! 🎉</div>
+                <div class="modal-subtitle" style="font-size: 1.3rem; color: var(--text-main); margin-bottom: 40px;">You have beaten the game!</div>
+                <div class="options-container">
+                    <button class="option-btn" onclick="playAgainWithAd()">Play Again</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="toast" class="toast">Action Successful!</div>
+    </div>
+
+    <script>
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new AudioContext();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playSound(type) {
+            try {
+                initAudio(); 
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                const now = audioCtx.currentTime;
+                if (type === 'correct') {
+                    oscillator.type = 'sine';
+                    oscillator.frequency.setValueAtTime(523.25, now); 
+                    oscillator.frequency.setValueAtTime(659.25, now + 0.1); 
+                    gainNode.gain.setValueAtTime(1, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    oscillator.start(now); oscillator.stop(now + 0.3);
+                } else if (type === 'incorrect') {
+                    oscillator.type = 'sawtooth';
+                    oscillator.frequency.setValueAtTime(150, now);
+                    oscillator.frequency.exponentialRampToValueAtTime(50, now + 0.3);
+                    gainNode.gain.setValueAtTime(0.5, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    oscillator.start(now); oscillator.stop(now + 0.3);
+                } else if (type === 'coin') {
+                    oscillator.type = 'sine';
+                    oscillator.frequency.setValueAtTime(987.77, now); 
+                    oscillator.frequency.setValueAtTime(1318.51, now + 0.05); 
+                    gainNode.gain.setValueAtTime(0.5, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    oscillator.start(now); oscillator.stop(now + 0.3);
+                }
+            } catch(e) { console.log(e); }
+        }
+
+        const questionsList = [
+            { statement: "What is the capital of Malaysia?", options: ["George Town", "Kuala Lumpur", "Johor Bahru", "Ipoh"], correctIndex: 1 },
+            { statement: "Which is the largest island in the world?", options: ["New Guinea", "Borneo", "Madagascar", "Greenland"], correctIndex: 3 },
+            { statement: "What is the capital of Sweden?", options: ["Gothenburg", "Malmo", "Stockholm", "Uppsala"], correctIndex: 2 },
+            { statement: "Which mountain range separates Europe and Asia?", options: ["Alps", "Himalayas", "Ural Mountains", "Caucasus Mountains"], correctIndex: 2 },
+            { statement: "What is the currency of Denmark?", options: ["Krone", "Euro", "Mark", "Franc"], correctIndex: 0 },
+            { statement: "Which country's flag features a red maple leaf?", options: ["Switzerland", "Japan", "Canada", "Lebanon"], correctIndex: 2 },
+            { statement: "What is the capital of Belgium?", options: ["Antwerp", "Ghent", "Bruges", "Brussels"], correctIndex: 3 },
+            { statement: "What is the capital of Austria?", options: ["Salzburg", "Vienna", "Innsbruck", "Graz"], correctIndex: 1 },
+            { statement: "Which country is home to the famous Angkor Wat temple complex?", options: ["Thailand", "Vietnam", "Cambodia", "Laos"], correctIndex: 2 },
+            { statement: "What is the official currency of Nigeria?", options: ["Cedi", "Naira", "Rand", "Pula"], correctIndex: 1 },
+            { statement: "Which ocean surrounds the Maldives?", options: ["Atlantic Ocean", "Pacific Ocean", "Indian Ocean", "Southern Ocean"], correctIndex: 2 },
+            { statement: "What is the capital of Cuba?", options: ["Santiago de Cuba", "Camagüey", "Havana", "Holguín"], correctIndex: 2 },
+            { statement: "Mount Fuji is the highest peak in which country?", options: ["China", "South Korea", "Japan", "Philippines"], correctIndex: 2 },
+            { statement: "Which river forms part of the border between the US and Mexico?", options: ["Colorado River", "Rio Grande", "Mississippi River", "Columbia River"], correctIndex: 1 },
+            { statement: "What is the national currency of Argentina?", options: ["Peso", "Real", "Boliviano", "Guarani"], correctIndex: 0 },
+            { statement: "In which country would you find the city of Casablanca?", options: ["Morocco", "Egypt", "Tunisia", "Algeria"], correctIndex: 0 },
+            { statement: "What is the capital of Iran?", options: ["Baghdad", "Tehran", "Kabul", "Damascus"], correctIndex: 1 }
+        ];
+
+        /* --- Global App State Management --- */
+        let state = {
+            currentQuestionNum: 1,
+            chances: 10,
+            coins: 0,
+            totalSpins: 0,
+            dailySpinsUsed: 0,
+            lastSpinDate: new Date().toDateString(),
+            lastBonusDate: "",
+            adCooldownEndTime: 0
+        };
+
+        const STORAGE_KEY = 'offline_quiz_app_save_data';
+        const AD_COOLDOWN_MS = 2 * 60 * 1000; // 2 minutes in milliseconds
+        let pendingRewardAction = 'coins';
+
+        // Timer State Variables
+        let isAdTimerRunning = false;
+        let adCountdownTimer = null;
+        let adUnlockInterval = null;
+
+        /* --- 2-Minute Watch Ad Cooldown Manager --- */
+        function isAdOnCooldown() {
+            return state.adCooldownEndTime && Date.now() < state.adCooldownEndTime;
+        }
+
+        function formatCooldownTime(ms) {
+            const totalSeconds = Math.ceil(ms / 1000);
+            const mins = Math.floor(totalSeconds / 60);
+            const secs = totalSeconds % 60;
+            return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+        }
+
+        function updateWatchAdButtonState() {
+            const adBtn = document.getElementById("btnWatchAd");
+            if (!adBtn) return;
+
+            if (isAdTimerRunning) return;
+
+            const remainingMs = (state.adCooldownEndTime || 0) - Date.now();
+            if (remainingMs > 0) {
+                adBtn.disabled = true;
+                adBtn.style.opacity = "0.5";
+                adBtn.style.pointerEvents = "none";
+                adBtn.innerText = `Wait ${formatCooldownTime(remainingMs)}s to unlock`;
+            } else {
+                if (adUnlockInterval) {
+                    clearInterval(adUnlockInterval);
+                    adUnlockInterval = null;
+                }
+                state.adCooldownEndTime = 0;
+                adBtn.disabled = false;
+                adBtn.style.opacity = "1";
+                adBtn.style.pointerEvents = "auto";
+                adBtn.innerText = "Watch Ad (+100 💰)";
+            }
+        }
+
+        function startAdUnlockCooldown() {
+            state.adCooldownEndTime = Date.now() + AD_COOLDOWN_MS;
+            saveProgress();
+            resumeAdUnlockCooldown();
+        }
+
+        function resumeAdUnlockCooldown() {
+            if (adUnlockInterval) clearInterval(adUnlockInterval);
+            updateWatchAdButtonState();
+
+            if (isAdOnCooldown()) {
+                adUnlockInterval = setInterval(() => {
+                    updateWatchAdButtonState();
+                    if (!isAdOnCooldown()) {
+                        saveProgress();
+                    }
+                }, 1000);
+            }
+        }
+
+        function attachTouchEffect(element) {
+            element.addEventListener('touchstart', () => { if(!element.disabled) element.classList.add('pressed'); }, {passive: true});
+            element.addEventListener('touchend', () => { setTimeout(() => element.classList.remove('pressed'), 150); });
+            element.addEventListener('touchcancel', () => { element.classList.remove('pressed'); });
+        }
+
+        function checkDailyResets() {
+            const today = new Date().toDateString();
+            if (state.lastSpinDate !== today) { state.dailySpinsUsed = 0; state.lastSpinDate = today; }
+            if (state.lastBonusDate !== today) {
+                state.coins += 100;
+                state.lastBonusDate = today;
+                setTimeout(() => { showFeedbackMessage("Daily Bonus: +100💰 added!"); playSound('coin'); updateUIStats(); }, 1000);
+            }
+            saveProgress();
+        }
+
+        function initializeApp() {
+            const savedData = localStorage.getItem(STORAGE_KEY);
+            if (savedData) {
+                try {
+                    state = JSON.parse(savedData);
+                    if (typeof state.adCooldownEndTime !== 'number') {
+                        state.adCooldownEndTime = 0;
+                    }
+                    if(state.chances < 1) {
+                        state = { 
+                            currentQuestionNum: 1, 
+                            chances: 10, 
+                            coins: state.coins || 0, 
+                            totalSpins: state.totalSpins || 0, 
+                            dailySpinsUsed: state.dailySpinsUsed || 0, 
+                            lastSpinDate: state.lastSpinDate || new Date().toDateString(), 
+                            lastBonusDate: state.lastBonusDate || "",
+                            adCooldownEndTime: state.adCooldownEndTime || 0
+                        };
+                        saveProgress();
+                    }
+                } catch (e) { console.error("Load fail."); }
+            }
+            checkDailyResets();
+            resumeAdUnlockCooldown();
+            updateUIStats();
+            loadCurrentQuestion();
+            attachTouchEffect(document.getElementById('btnShop'));
+            attachTouchEffect(document.getElementById('btnBuyChance'));
+            attachTouchEffect(document.getElementById('btnSpinWheelMain'));
+            attachTouchEffect(document.getElementById('btnSpinAction'));
+            document.body.addEventListener('click', initAudio, { once: true });
+
+            // Open Lucky Spin Wheel modal automatically on load
+            openModal('spinModal');
+        }
+
+        function saveProgress() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+        function updateUIStats() {
+            document.getElementById('coinsDisplay').innerText = state.coins;
+            document.getElementById('shopCoinsDisplay').innerText = state.coins;
+            document.getElementById('chancesDisplay').innerText = state.chances;
+            
+            let displayLevel = Math.floor((state.currentQuestionNum - 1) / 10) + 1;
+            let displayBadgeNum = ((state.currentQuestionNum - 1) % 10) + 1;
+            
+            document.getElementById('levelDisplay').innerText = displayLevel;
+            document.getElementById('qNumberDisplay').innerText = displayBadgeNum;
+        }
+
+        function loadCurrentQuestion() {
+            if (state.currentQuestionNum > questionsList.length) {
+                openModal('quizCompleteModal');
+                return;
+            }
+            
+            const currentQ = questionsList[state.currentQuestionNum - 1];
+            document.getElementById('questionText').innerText = currentQ.statement;
+            
+            const container = document.getElementById('optionsContainer');
+            container.innerHTML = '';
+            
+            currentQ.options.forEach((option, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = option;
+                btn.onclick = () => verifySelectedAnswer(idx);
+                attachTouchEffect(btn);
+                container.appendChild(btn);
+            });
+        }
+
+        function verifySelectedAnswer(chosenIdx) {
+            if (state.chances <= 0) {
+                openModal('gameOverModal');
+                return;
+            }
+
+            const currentQ = questionsList[state.currentQuestionNum - 1];
+            const optionsHTML = document.getElementById('optionsContainer').children;
+            for (let b of optionsHTML) b.disabled = true;
+
+            if (chosenIdx === currentQ.correctIndex) {
+                playSound('correct');
+                optionsHTML[chosenIdx].style.backgroundColor = 'rgba(132, 204, 22, 0.4)';
+                optionsHTML[chosenIdx].style.borderColor = 'var(--accent-green)';
+                state.coins += 10;
+                showFeedbackMessage("Correct! +10 💰");
+                
+                setTimeout(() => {
+                    let oldLevel = Math.floor((state.currentQuestionNum - 1) / 10) + 1;
+                    state.currentQuestionNum++;
+                    let newLevel = Math.floor((state.currentQuestionNum - 1) / 10) + 1;
+                    
+                    saveProgress();
+                    updateUIStats();
+                    
+                    if (newLevel > oldLevel) {
+                        document.getElementById('milestoneLevelDisplay').innerText = oldLevel;
+                        openModal('levelCompleteModal');
+                    } else {
+                        loadCurrentQuestion();
+                    }
+                }, 1000);
+
+            } else {
+                playSound('incorrect');
+                optionsHTML[chosenIdx].classList.add('incorrect-flash');
+                state.chances--;
+                showFeedbackMessage("Incorrect! -1 Chance");
+                updateUIStats();
+                saveProgress();
+
+                if (state.chances <= 0) {
+                    setTimeout(() => { openModal('gameOverModal'); }, 1000);
+                } else {
+                    setTimeout(() => {
+                        for (let b of optionsHTML) b.disabled = false;
+                        optionsHTML[chosenIdx].classList.remove('incorrect-flash');
+                    }, 1000);
+                }
+            }
+        }
+
+        function bypassToNextLevel() {
+            // 1. Close the Level Complete Modal overlay
+            document.getElementById('levelCompleteModal').style.display = 'none';
+            
+            // 2. Fetch and render the new question batch seamlessly
+            loadCurrentQuestion();
+        }
+
+        function buyChance() {
+            if (state.coins >= 100) {
+                state.coins -= 100;
+                state.chances += 1;
+                playSound('coin');
+                showFeedbackMessage("Purchased 1 Chance!");
+                updateUIStats();
+                saveProgress();
+            } else {
+                showFeedbackMessage("Insufficient Coins!");
+            }
+        }
+
+        /* --- Unified Context Hooks via Rewarded Interstitial Controller --- */
+        function playAgainWithAd() { pendingRewardAction = 'restart'; triggerActionAdReward(); }
+        function nextLevelWithAd() { pendingRewardAction = 'nextLevel'; triggerActionAdReward(); }
+
+        function triggerActionAdReward() {
+            if (isAdTimerRunning) return;
+
+            let timeLeft = 3;
+            isAdTimerRunning = true;
+
+            adCountdownTimer = setInterval(() => {
+                timeLeft--;
+                if (timeLeft <= 0) {
+                    clearInterval(adCountdownTimer);
+                    isAdTimerRunning = false;
+
+                    if (pendingRewardAction === 'restart') {
+                        restartGame();
+                    } else if (pendingRewardAction === 'nextLevel') {
+                        closeModal('levelCompleteModal');
+                        loadCurrentQuestion();
+                    }
+
+                    if (typeof AndroidBridge !== "undefined") { 
+                        AndroidBridge.watchRewardedInterstitialForCoins(); 
+                    } else { 
+                        state.coins += 100;
+                        saveProgress();
+                        updateUIStats();
+                        playSound('coin');
+                        showFeedbackMessage("Rewarded +100 💰!");
+                    }
+                    
+                    pendingRewardAction = 'coins'; 
+                }
+            }, 1000);
+        }
+
+        function receiveCoinsFromAndroid(amt) {
+            state.coins += amt;
+            startAdUnlockCooldown();
+            saveProgress();
+            updateUIStats();
+            playSound('coin');
+            showFeedbackMessage(`Rewarded +${amt} 💰!`);
+        }
+
+        function triggerAdmobReward() {
+            if (isAdTimerRunning || isAdOnCooldown()) return;
+
+            let timeLeft = 3;
+            isAdTimerRunning = true;
+            const adBtn = document.getElementById("btnWatchAd");
+            
+            adBtn.disabled = true;
+            adBtn.style.opacity = "0.5";
+            adBtn.style.pointerEvents = "none";
+            adBtn.innerText = `Please Wait (${timeLeft}s)`;
+
+            adCountdownTimer = setInterval(() => {
+                timeLeft--;
+                if (timeLeft > 0) {
+                    adBtn.innerText = `Please Wait (${timeLeft}s)`;
+                } else {
+                    clearInterval(adCountdownTimer);
+                    isAdTimerRunning = false;
+
+                    // Trigger structural screen routes changes after countdown ends
+                    if (pendingRewardAction === 'restart') {
+                        restartGame();
+                    } else if (pendingRewardAction === 'nextLevel') {
+                        closeModal('levelCompleteModal');
+                        loadCurrentQuestion();
+                    }
+
+                    // Native Android Interstitial call safely wrapped inside termination conditional block
+                    if (typeof AndroidBridge !== "undefined") { 
+                        AndroidBridge.watchRewardedInterstitialForCoins(); 
+                    } else { 
+                        receiveCoinsFromAndroid(100); 
+                    }
+                    
+                    pendingRewardAction = 'coins'; 
+                }
+            }, 1000);
+        }
+
+        function triggerPurchase(prodId, amt) {
+            if (typeof AndroidBridge !== "undefined") { AndroidBridge.buyCoins(prodId); }
+            else { state.coins += amt; updateUIStats(); showFeedbackMessage("Mock Purchase Success!"); }
+        }
+
+        function restartGame() {
+            state = { 
+                currentQuestionNum: 1, 
+                chances: 10, 
+                coins: 0, 
+                totalSpins: state.totalSpins || 0,
+                dailySpinsUsed: state.dailySpinsUsed || 0,
+                lastSpinDate: state.lastSpinDate || new Date().toDateString(),
+                lastBonusDate: state.lastBonusDate || "",
+                adCooldownEndTime: state.adCooldownEndTime || 0
+            };
+            saveProgress(); updateUIStats();
+            closeModal('gameOverModal'); closeModal('quizCompleteModal'); loadCurrentQuestion();
+        }
+
+        /* --- Lucky Spin Engine Mechanics --- */
+        const dynamicSlices = ["Try Again", "Try Again", "Try Again", "Try Again", "Try Again", "Try Again", "Try Again", "Try Again"];
+        let wheelIsSpinning = false;
+
+        function buildWheelSlices() {
+            for (let idx = 0; idx < 8; idx++) {
+                const element = document.getElementById('slice' + idx);
+                if (element) element.innerText = dynamicSlices[idx];
+            }
+        }
+
+        function spinWheel() {
+            if (wheelIsSpinning) return;
+            
+            let todayStr = new Date().toDateString();
+            if (state.lastSpinDate !== todayStr) {
+                state.dailySpinsUsed = 0;
+                state.lastSpinDate = todayStr;
+            }
+
+            if (state.dailySpinsUsed >= 3) { 
+                showFeedbackMessage("Daily spin limit reached! Come back tomorrow."); 
+                return; 
+            }
+
+            state.totalSpins++;
+            state.dailySpinsUsed++;
+            updateUIStats();
+            saveProgress();
+            
+            wheelIsSpinning = true;
+            document.getElementById('btnSpinAction').disabled = true;
+            
+            let winIdx = (state.totalSpins % 400 === 0) ? 8 : Math.floor(Math.random() * 8);
+            let chosenSliceIdx = winIdx; // Bridges your variable to the rest of the animation engine
+
+            const degreesPerSegment = 40;
+            
+            // CRITICAL OFFSET FIX: Subtracted an additional 20 degrees (half of 40)
+            // to target the exact horizontal center of the target segment
+            const targetRotationBaseOffset = (chosenSliceIdx * degreesPerSegment) + (degreesPerSegment / 2);
+            const absoluteSpinDegrees = 3600 - targetRotationBaseOffset; 
+            
+            const targetWheelDOM = document.getElementById('spinWheelInner');
+            targetWheelDOM.style.transform = `rotate(${absoluteSpinDegrees}deg)`;
+
+            setTimeout(() => {
+                wheelIsSpinning = false;
+                document.getElementById('btnSpinAction').disabled = false;
+                targetWheelDOM.style.transition = 'none';
+                targetWheelDOM.style.transform = `rotate(-${targetRotationBaseOffset}deg)`;
+                
+                setTimeout(() => { targetWheelDOM.style.transition = 'transform 3s cubic-bezier(0.2, 0.8, 0.2, 1)'; }, 50);
+
+                if (chosenSliceIdx === 8) {
+                    openModal('jackpotModal');
+                } else {
+                    playSound('incorrect');
+                    showFeedbackMessage("Try Again!");
+                }
+                let leftSpins = 3 - state.dailySpinsUsed;
+                document.getElementById('spinSubtitle').innerText = `Spins left for today: ${leftSpins > 0 ? leftSpins : 0}`;
+            }, 3100);
+        }
+
+        /* --- Modals and Toast Utility View Management --- */
+        function openModal(id) {
+            document.getElementById(id).style.display = 'flex';
+            if (id === 'shopModal') {
+                updateWatchAdButtonState();
+            } else if (id === 'spinModal') {
+                buildWheelSlices();
+                let leftSpins = 3 - state.dailySpinsUsed;
+                document.getElementById('spinSubtitle').innerText = `Spins left for today: ${leftSpins > 0 ? leftSpins : 0}`;
+            }
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).style.display = 'none';
+            if (id === 'shopModal') {
+                openModal('spinModal');
+            } else if (id === 'levelCompleteModal') {
+                loadCurrentQuestion();
+            }
+        }
+
+        function showFeedbackMessage(msg) {
+            const container = document.getElementById('toast');
+            container.innerText = msg;
+            container.classList.remove('show');
+            void container.offsetWidth; 
+            container.classList.add('show');
+            setTimeout(() => { container.classList.remove('show'); }, 1500);
+        }
+
+        window.addEventListener('DOMContentLoaded', initializeApp);
+    </script>
+</body>
+</html>
